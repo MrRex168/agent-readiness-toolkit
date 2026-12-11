@@ -9,6 +9,7 @@ import json
 import os
 import re
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -34,6 +35,42 @@ API_SPECS = {
 TARGETS = (*COHORT, "https://www.djangoproject.com", "https://www.mozilla.org")
 RESOURCES = {"index.html": "", "robots.txt": "/robots.txt", "sitemap.xml": "/sitemap.xml"}
 MAX_BYTES = 1_000_000
+
+
+class EvidenceFacts(HTMLParser):
+    """Record source facts separately from the scanner and its check results."""
+
+    def __init__(self):
+        super().__init__()
+        self.counts = dict.fromkeys(("title", "main", "h1", "links", "forms", "external_scripts"), 0)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("title", "main", "h1"):
+            self.counts[tag] += 1
+        attrs = dict(attrs)
+        if tag == "a" and attrs.get("href"):
+            self.counts["links"] += 1
+        if tag == "form":
+            self.counts["forms"] += 1
+        if tag == "script" and attrs.get("src"):
+            self.counts["external_scripts"] += 1
+
+
+def source_facts(folder):
+    parser = EvidenceFacts()
+    parser.feed((folder / "index.html").read_text(encoding="utf-8"))
+    facts = {"html_elements": parser.counts}
+    spec_path = folder / "openapi.json"
+    if spec_path.is_file():
+        try:
+            spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        except (ValueError, RecursionError):
+            facts["openapi_json_parseable"] = False
+        else:
+            paths = spec.get("paths") if isinstance(spec, dict) else None
+            facts["openapi_json_parseable"] = True
+            facts["openapi_paths"] = len(paths) if isinstance(paths, dict) else None
+    return facts
 
 
 def collect_one(url: str, root: Path, client: httpx.Client | Fetcher) -> dict:
@@ -98,6 +135,7 @@ def collect_one(url: str, root: Path, client: httpx.Client | Fetcher) -> dict:
         return record
 
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    record["source_facts"] = source_facts(folder)
     report = snapshot_audit(folder, profile="api" if url in API_SPECS else "website")
     (folder / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     (folder / "report.md").write_text(render_report(report, "markdown", label="Offline evidence audit") + "\n")
@@ -112,6 +150,10 @@ def collect_one(url: str, root: Path, client: httpx.Client | Fetcher) -> dict:
     record["legacy_score"] = report["score"]
     record["coverage"] = report["coverage"]
     record["scope"] = report["scope"]
+    record["failed_checks"] = [item["id"] for item in report["findings"] if item["status"] == "fail"]
+    record["unknown_checks"] = [item["id"] for item in report["findings"] if item["status"] == "unknown"]
+    record["failed_diagnostics"] = [item["id"] for item in report["diagnostics"] if item["status"] == "fail"]
+    record["unknown_diagnostics"] = [item["id"] for item in report["diagnostics"] if item["status"] == "unknown"]
     record["status"] = "candidate"
     (folder / "collection.json").write_text(json.dumps(record, indent=2) + "\n")
     return record
@@ -137,7 +179,8 @@ def main() -> None:
             # artifact storage endpoint is unavailable to the reviewer.
             summary = {key: record[key] for key in (
                 "target", "category", "observed_at_utc", "status", "assessment",
-                "legacy_score", "coverage", "scope",
+                "legacy_score", "coverage", "scope", "source_facts", "failed_checks",
+                "unknown_checks", "failed_diagnostics", "unknown_diagnostics",
             ) if key in record}
             summary["resources"] = {
                 filename: {key: item[key] for key in ("status", "sha256", "response_sha256")

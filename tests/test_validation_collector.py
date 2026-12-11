@@ -39,3 +39,14 @@ def test_arbitrary_target_rejected(tmp_path):
     import pytest
     with pytest.raises(ValueError,match="fixed public targets"):
         collect_one("https://untrusted.example",tmp_path,FakeClient())
+
+
+def test_raw_evidence_facts_are_available_without_scanner_output(tmp_path):
+    from scripts.collect_validation_evidence import source_facts
+
+    (tmp_path / "index.html").write_text('<main><h1>Title</h1><a href="/help">Help</a></main><script src="app.js"></script>')
+    (tmp_path / "openapi.json").write_text('{"paths":{"/items":{}}}')
+    facts = source_facts(tmp_path)
+    assert facts["html_elements"]["main"] == 1
+    assert facts["html_elements"]["external_scripts"] == 1
+    assert facts["openapi_paths"] == 1

@@ -21,7 +21,7 @@ where the collected entry evidence supports that observation.
 ## Review the evidence
 
 1. Read `summary.json` and each `collection.json` for sampled URLs, HTTP
-   outcomes, timestamps, and response and saved-file fingerprints.
+   outcomes, timestamps, and response and saved-file fingerprints. Source element counts and OpenAPI path counts are extracted before scanner evaluation. These facts support review and do not establish check-level correctness.
 2. Inspect saved HTML, robots, sitemap and OpenAPI resources before reading
    `report.json` or `report.md`. Record the observed content, access rules,
    navigation, controls, and contract operations in `review.json`.
