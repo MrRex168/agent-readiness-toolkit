@@ -124,6 +124,7 @@ class Fetcher:
             current = str(initial)
             for hop in range(self.max_redirects + 1):
                 candidate = public_https(current)
+                current = str(candidate)
                 if candidate.raw_host != initial.raw_host:
                     return Observation(url, current, "Cross-origin redirect blocked")
                 if current in visited:

@@ -48,6 +48,9 @@ def validate_report(report):
         raise ValueError("Unsupported report schema version")
     if not isinstance(report.get("target"), str) or report.get("profile") not in ("website", "api"):
         raise ValueError("Report requires target and supported profile")
+    for key in ("audit_options", "coverage"):
+        if key in report and not isinstance(report[key], dict):
+            raise ValueError(f"Report {key} must be an object")
     findings = report.get("findings")
     if not isinstance(findings, list):
         raise ValueError("Report findings must be a list")

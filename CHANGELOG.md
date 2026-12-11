@@ -1,7 +1,7 @@
 # Changelog
 
 ## [Unreleased]
- 
+
 ### v0.2.0 release candidate
 
 - Versioned reports, evidence coverage, compatibility-aware comparison and prioritized diagnostics.
