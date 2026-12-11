@@ -33,19 +33,37 @@ agent-readiness compare before.json after.json
 
 This demo uses **synthetic evidence**, requires no website requests, and illustrates individual findings plus before/after changes. See [the demo walkthrough](examples/README.md).
 
-## What v0.1 checks
+## What v0.2 checks
 
-- Page title, meta description, language and main landmark (`<main>` or `role="main"`)
-- robots.txt, XML sitemap URL sets/indexes and typed JSON-LD with a context
-- API profile: explicit same-host OpenAPI JSON documents with essential keys
-- Each check includes status, evidence and a proposed fix
-- Weighted score with unknown checks excluded from the denominator
+- Static content, headings, internal links, navigation, and form label signals.
+- Crawler-specific robots decisions with the selected group and matched rule.
+- Same-origin link and sitemap URL sampling, limited to one page by default.
+- OpenAPI JSON operation inventory, responses, path parameters, security
+  declarations and local JSON Pointer references.
+- Evidence coverage, prioritized diagnostics, and report schema and methodology versions.
 
-**Not guaranteed:** AI search ranking, model inclusion, agent preference, commerce compatibility or successful transactions. A missing MCP server, llms.txt or agent payment protocol does not automatically count as a failure.
+```sh
+agent-readiness scan https://example.com --max-pages 3 --crawler ExampleBot --output markdown
+agent-readiness snapshot examples/demo-site --max-pages 2 --output markdown
+```
+
+`--crawler` selects the policy to analyze. Additional page fetches use the
+toolkit's own robots policy and remain read-only. The JSON `score` field is the
+legacy weighted structural score. Inspect `assessment`, `coverage`, and
+`diagnostics` alongside it. See [methodology](docs/methodology.md).
 
 ## Security limitations
 
-Only public HTTPS targets on port 443; no redirects, read-only GET requests, 1 MB response cap, timeouts and public-IP DNS screening. **Not yet suitable as a multi-tenant hosted URL scanning service:** the HTTP client's second DNS lookup is not pinned to the validated IP, leaving possible DNS-rebinding risk. Use only in a trusted developer environment until hardened.
+The default live path pins connections to a screened public address while
+verifying TLS for the requested hostname. It uses same-origin HTTPS redirects,
+bounded requests, an identity-encoded response limit, and a throttle pause
+between request starts. It stops scheduling requests on HTTP 429 or 503.
+Use the CLI in a trusted local environment. The project does not provide an
+arbitrary-URL hosted service.
+
+External HTML is parsed as data. Scripts are never run, forms are never
+submitted, and external OpenAPI references are never fetched. See the
+[release notes](docs/release-notes-v0.2.0.md) for transport and analysis limits.
 
 ## Development
 
@@ -56,7 +74,7 @@ python -m pytest -q
 
 ## Scope
 
-The checks validate surface signals, not comprehensive Schema.org semantic correctness or full OpenAPI conformance. The CLI also supports before/after comparisons, benchmark agreement gates, CI scan gates and offline evidence snapshots. Planned improvements include pinned-IP resolution for hosted use, deeper API validation and evidence-backed real-world benchmark cases.
+The checks validate surface signals, not comprehensive Schema.org semantic correctness or full OpenAPI conformance. The CLI also supports before/after comparisons, benchmark agreement gates, CI scan gates and offline evidence snapshots. The release notes document remaining limits and the real-world validation plan.
 
 MIT licensed. See [methodology](docs/methodology.md).
 
@@ -72,7 +90,7 @@ agent-readiness compare before.json after.json
 agent-readiness compare before.json after.json --output markdown
 ```
 
-Comparison labels failed-to-passed checks as **fixed**, passed-to-failed checks as **regressed**, and changes involving unknown or missing checks as **changed**. The comparison is offline and requires matching target URLs and profiles. A score delta is not a substitute for reviewing the check-level evidence.
+Comparisons include page diagnostics keyed by check and URL. Terminal and Markdown show a numeric change only for aligned evidence. JSON retains the legacy `delta` for compatibility and exposes `comparable_delta` for aligned reports. Comparison labels failed-to-passed checks as **fixed**, passed-to-failed checks as **regressed**, and changes involving unknown or missing checks as **changed**. The comparison is offline and requires matching target URLs and profiles. A score delta is not a substitute for reviewing the check-level evidence.
 
 ## Audit accuracy
 
@@ -119,7 +137,7 @@ agent-readiness scan https://example.com --require sitemap --require jsonld
 agent-readiness scan https://example.com --output json --min-score 80 > report.json
 ```
 
-Exit code `0` means all configured gates pass, `1` means a gate fails, and `2` means an invalid scan or input. Without gate options, scans remain reporting-only. Required checks with `unknown` or missing status do **not** pass. Use this only from a trusted environment: DNS-rebinding protection is not implemented for arbitrary hosted URL scanning.
+Exit code `0` means all configured gates pass, `1` means a gate fails, and `2` means an invalid scan or input. Without gate options, scans remain reporting-only. Required checks with `unknown` or missing status do **not** pass. Minimum-score gates require full legacy evidence coverage. Use named checks for narrower CI rules.
 
 ## Offline snapshot audits
 
@@ -134,7 +152,7 @@ agent-readiness snapshot ./evidence --output json > report.json
 agent-readiness snapshot ./evidence --profile api
 ```
 
-For an API snapshot, include `"api_url":"https://example.com/openapi.json"` in the manifest and supply `openapi.json`. Missing optional files are **unknown** unless the manifest records a confirmed HTTP 4xx/5xx failure in an `http_status` mapping, such as `"http_status":{"sitemap.xml":404}`. Confirmed HTTP failures count as **fail**. Snapshot files must be at most 1 MB each. The snapshot command is intended for reproducible review of **locally obtained evidence**; it does not download websites or prove that the saved evidence is current.
+For an API snapshot, include `"api_url":"https://example.com/openapi.json"` in the manifest and supply `openapi.json`. Record optional HTTP outcomes in `http_status`, for example `"http_status":{"sitemap.xml":404}`. Both live scans and snapshots treat 404 and 410 as evidence of absence. Other HTTP errors, including 429 and 503, remain **unknown**. Snapshot files must be at most 1 MB each. Saved evidence can be replayed offline and may be stale or incomplete.
 
 ## Verify snapshot evidence integrity
 
@@ -153,7 +171,7 @@ The snapshot command rejects checksum mismatches, invalid digests, checksums for
 
 ## Release status
 
-**v0.1.0 is released.** [Download the release](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.1.0), review the [changelog](CHANGELOG.md), [validation record](docs/validation-results-v0.1.0.md), and [validation protocol](docs/real-world-validation.md). Passing CI alone does not establish real-world audit accuracy.
+**v0.2.0 is a release candidate.** The install command above uses the published v0.1.0 tag. Install the candidate from its checkout with `python -m pip install -e .`. **v0.1.0 is released.** [Download the release](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.1.0), review the [changelog](CHANGELOG.md), [validation record](docs/validation-results-v0.1.0.md), and [validation protocol](docs/real-world-validation.md). Passing CI alone does not establish real-world audit accuracy.
 
 ## OpenAPI evidence checks
 
@@ -161,7 +179,7 @@ For the API profile, the scanner checks that a JSON document declares an OpenAPI
 
 ## Validate without a local Python environment
 
-Maintainers can manually run the [GitHub-hosted public-site audit](docs/github-hosted-validation.md) to collect candidate reports and blank independent review worksheets. This is an opt-in workflow for three fixed public targets, not a representative accuracy benchmark. Review captured evidence independently before drawing conclusions.
+Maintainers can manually run the [GitHub-hosted public-site audit](docs/github-hosted-validation.md) to collect candidate reports and blank independent review worksheets. This opt-in workflow collects a small fixed cohort spanning website and API contexts. Review captured evidence independently before drawing conclusions.
 
 ## Limited real-world validation
 

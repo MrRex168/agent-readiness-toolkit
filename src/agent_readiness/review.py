@@ -25,6 +25,7 @@ def make_template(report: dict) -> dict:
     return {
         "target":report["target"],"profile":report["profile"],
         "expected":checks,
+        **({"methodology_version": report["methodology_version"]} if "methodology_version" in report else {}),
         "_review_instructions":"Replace each null with pass, fail or unknown after independent evidence review. Remove this field if desired.",
         "_review_notes":"Record reviewer, date, evidence source and any disagreements outside this template. Never copy observed statuses without review."
     }

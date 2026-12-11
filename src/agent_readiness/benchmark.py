@@ -3,32 +3,33 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import typer
+from .report import validate_report
 
 app = typer.Typer(add_completion=False)
 STATUSES = {"pass","fail","unknown"}
 
 def assess(report: dict, expectations: dict) -> dict:
     """Compare findings against human-reviewed expected statuses."""
+    findings = validate_report(report)
+    if not isinstance(expectations, dict):
+        raise ValueError("Benchmark reference must be an object")
     if report.get("target") != expectations.get("target") or report.get("profile") != expectations.get("profile"):
         raise ValueError("Benchmark target/profile mismatch")
-    observed={}
-    for finding in report.get("findings",[]):
-        key=finding.get("id")
-        if not isinstance(key,str) or key in observed or finding.get("status") not in STATUSES:
-            raise ValueError("Invalid or duplicate finding")
-        observed[key]=finding["status"]
+    if "methodology_version" in expectations and report.get("methodology_version") != expectations["methodology_version"]:
+        raise ValueError("Benchmark methodology mismatch")
+    observed = {item["id"]: item["status"] for item in findings}
     expected=expectations.get("expected")
     if not isinstance(expected,dict) or not expected:
         raise ValueError("Benchmark must contain non-empty expected status mapping")
     outcomes=[]
     for key,status in sorted(expected.items()):
-        if status not in STATUSES:
+        if status not in tuple(STATUSES):
             raise ValueError(f"Invalid expected status for {key}")
         actual=observed.get(key,"missing")
         outcomes.append({"check":key,"expected":status,"actual":actual,"match":actual==status})
     correct=sum(x["match"] for x in outcomes)
     return {"target":report["target"],"profile":report["profile"],"correct":correct,
-            "total":len(outcomes),"accuracy":round(correct/len(outcomes)*100,1),"outcomes":outcomes,
+            "total":len(outcomes),"report_checks":len(observed),"accuracy":round(correct/len(outcomes)*100,1),"outcomes":outcomes,
             "note":"Agreement with reviewed expectations, not proof of AI-agent success."}
 
 @app.command("benchmark")

@@ -1,27 +1,42 @@
-# Run the manual GitHub-hosted audit
+# Collect public-site release validation evidence
 
-This workflow is intended for maintainers who cannot run the CLI locally.
+Run **Actions → manual-real-world-audit → Run workflow** on `release/v0.2.0`, or use:
 
-1. Open **Actions → manual-real-world-audit → Run workflow** on the default branch.
-2. Wait for the run to finish.
-3. Download the **real-world-audit-evidence** artifact from the run.
-4. Upload the ZIP for independent review or inspect it yourself.
+```sh
+gh workflow run manual-real-world-audit.yml --ref release/v0.2.0
+gh run list --workflow manual-real-world-audit.yml --branch release/v0.2.0
+gh run download RUN_ID -n real-world-audit-evidence -D audit-evidence
+```
 
-The workflow collects bounded HTML, robots.txt and sitemap evidence for three **fixed public targets**: `www.python.org`, `www.djangoproject.com` and `www.mozilla.org`. There is no arbitrary URL input.
+The fixed cohort includes Python.org (server-rendered), React documentation
+(JavaScript framework docs), WeddingFlow (SaaS), Books to Scrape (e-commerce
+sandbox), and Swagger Petstore (API documentation and OpenAPI sandbox). The
+collector makes GET requests for one entry page, root robots and sitemap
+resources, and the explicitly listed Petstore JSON specification. It uses
+pinned HTTPS, at most ten requests per target including same-origin redirects,
+and no authentication or interaction. A framework documentation site can
+provide substantive static HTML. Record script dependence as verified only
+where the collected entry evidence supports that observation.
 
-## Artifact layout
+## Review the evidence
 
-- `summary.json`: per-target status (`candidate`, `blocked` or `error`) and collection timestamp
-- `<site>/collection.json`: resource URLs, retrieval outcomes, hashes and timestamp
-- `<site>/index.html`, `robots.txt`, `sitemap.xml`: captured response bodies when available
-- `<site>/manifest.json`: target URL and SHA-256 fingerprints
-- `<site>/report.json`: offline audit of **the exact saved evidence**
-- `<site>/review.json`: independent review worksheet with intentionally blank expectations
+1. Read `summary.json` and each `collection.json` for sampled URLs, HTTP
+   outcomes, timestamps, and response and saved-file fingerprints. Source element counts and OpenAPI path counts are extracted before scanner evaluation. These facts support review and do not establish check-level correctness.
+2. Inspect saved HTML, robots, sitemap and OpenAPI resources before reading
+   `report.json` or `report.md`. Record the observed content, access rules,
+   navigation, controls, and contract operations in `review.json`.
+3. Compare that review to the generated report. Record false passes, false
+   failures, unknown checks, a source location for each disagreement, and a
+   proposed remedy. Include reviewer and date.
+4. Replay with `agent-readiness snapshot FOLDER`. Add `--profile api` for
+   Petstore. Use `agent-readiness benchmark FOLDER/report.json FOLDER/review.json`
+   after completing the legacy check expectations.
 
-A blocked homepage does **not** create a misleading empty report. Optional resources with confirmed HTTP 4xx/5xx responses are recorded in `manifest.json` as `http_status` and treated as failed checks. Missing resources without a confirmed HTTP failure (including redirects and network errors) remain unknown.
+A blocked entry produces collection metadata without an audit score. Optional
+404 and 410 responses establish absence. Other errors remain unknown. Raw
+response hashes refer to the acquired bytes and snapshot hashes refer to files
+normalized as UTF-8. Run annotations expose retrieval outcomes and aggregate
+report metadata for environments that cannot reach GitHub's artifact storage.
 
-**Important:** These are candidate observations, not independently validated accuracy results. A reviewer must inspect the captured files, fill in expected statuses and document mismatches. The workflow does not automatically verify website claims or AI-agent success. Review [the validation protocol](real-world-validation.md) and [release gate issue](https://github.com/MrRex168/agent-readiness-toolkit/issues/17).
-
-The ZIP contains third-party website content; keep it private unless redistribution is permitted. Artifacts are retained for seven days. The workflow is opt-in and does not run on push or pull request.
-
-**Security limitation:** This collector uses the same trusted-CLI network layer as `scan`, which does not pin connections to DNS-screened IPs. Do not extend this workflow to arbitrary user-supplied URLs or offer it as a multi-tenant URL-fetching service.
+Download the artifact before its seven-day expiration. It contains third-party
+content. Keep the files private unless redistribution is permitted.
