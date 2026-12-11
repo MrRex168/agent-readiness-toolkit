@@ -1,34 +1,21 @@
-# v0.1.0 release checklist
+# Release checklist
 
-This is a **release candidate checklist**, not evidence that the project has been published or validated against live sites.
+For the published v0.2.0 release, see the [release notes and validation record](release-notes-v0.2.0.md#release-validation).
 
-## Automated gates
+## Automated checks
 
-- [ ] Python 3.10, 3.11, 3.12 and 3.13 unit tests pass
-- [ ] Wheel and source distribution build successfully
-- [ ] Install the built wheel and run help for all six CLI commands (scan, compare, benchmark, review-template, snapshot, and top-level help)
-- [ ] Offline snapshot, comparison and benchmark tests pass
+- Run the full supported Python matrix and package smoke job.
+- Build and install the wheel and source distribution in fresh environments.
+- Verify the CLI entry point, offline snapshot, comparison, and benchmark workflows.
 
-## Manual gates
+## Evidence and documentation
 
-- [x] Collect and inspect three fixed public-site evidence sets; see [limited validation record](validation-results-v0.1.0.md). This is not external certification.
+- Use the [validation protocol](real-world-validation.md) to collect or replay appropriate evidence. Verify the saved fingerprints and record disagreements and how they were resolved.
+- Check the README commands against the release tag and the built package.
+- Check supported Python versions, output formats, and exit codes. Update the changelog, release notes, and links.
+- Describe the sampled scope, static findings, and any incomplete evidence. Publish scoring and transport limits alongside the examples.
 
-- [ ] Obtain independent reviewer sign-off on the three-site findings if required for the formal release gate
-- [x] Save evidence hashes and document observed mismatches and corrections in [validation results](validation-results-v0.1.0.md)
-- [ ] Confirm CLI JSON output and exit codes are useful for scripting
-- [ ] Review README installation instructions and usage against the actual built wheel
-- [ ] Review license, security limitations, supported Python versions, [changelog](../CHANGELOG.md) and [draft release notes](release-notes-v0.1.0.md)
-- [ ] Decide whether remaining real-world false positives block release
+## Publication
 
-## Security and claims
-
-The live `scan` command **does not pin the HTTP connection to the validated DNS address**. Do not offer it as a multi-tenant hosted arbitrary-URL scanner. The offline `snapshot` command is preferable for reproducible third-party evidence review.
-
-Readiness scores measure observable technical signals only. They do not prove that AI agents can find, understand or transact with a website.
-
-## Suggested release steps
-
-1. Merge the release-check PR after all CI jobs pass.
-2. Complete and record manual benchmark reviews using [the validation protocol](real-world-validation.md).
-3. Publish a GitHub release tagged `v0.1.0` only after reviewing the final release candidate.
-4. Launch with a short, evidence-based demo and transparent limitations.
+- Confirm the GitHub release points to the verified tag.
+- Verify a clean install from the published tag and replay its bundled example.

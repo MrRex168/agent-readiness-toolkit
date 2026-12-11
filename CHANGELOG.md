@@ -1,8 +1,6 @@
 # Changelog
 
-## [Unreleased]
-
-### v0.2.0 release candidate
+## [v0.2.0](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.2.0)
 
 - Versioned reports, evidence coverage, compatibility-aware comparison and prioritized diagnostics.
 - Pinned HTTPS transport, bounded same-origin redirects and optional page discovery.
@@ -10,8 +8,9 @@
 - Offline multi-page evidence and shared Markdown and terminal reporting.
 - Stable page diagnostic identities, diagnostic comparisons, and suppression of unaligned human-readable score deltas.
 - Consistent live and replay interpretation of missing versus unavailable resources, with a release validation evidence workflow.
+- Static link names include image alt text and ARIA signals. Pages with zero discoverable static links report an explicit gap.
 
-### v0.1.0 release candidate
+## [v0.1.0](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.1.0)
 
 - Evidence-based website and API audit CLI with explicit pass, fail and unknown statuses
 - Website checks for title, description, language, main landmark, robots.txt, XML sitemap and typed JSON-LD
@@ -28,5 +27,3 @@
 - Results assess observable technical signals, not AI-agent discovery, ranking, successful task completion or full Schema.org/OpenAPI conformance.
 - No manually reviewed real-world accuracy benchmark has been published yet.
 - YAML OpenAPI specifications are not supported.
-
-The v0.1.0 GitHub release and tag should be created **only after** the manual release gates are completed.

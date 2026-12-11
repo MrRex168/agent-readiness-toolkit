@@ -1,10 +1,10 @@
 # Collect public-site release validation evidence
 
-Run **Actions → manual-real-world-audit → Run workflow** on `release/v0.2.0`, or use:
+Run **Actions → manual-real-world-audit → Run workflow** on `main`, or use:
 
 ```sh
-gh workflow run manual-real-world-audit.yml --ref release/v0.2.0
-gh run list --workflow manual-real-world-audit.yml --branch release/v0.2.0
+gh workflow run manual-real-world-audit.yml --ref main
+gh run list --workflow manual-real-world-audit.yml --branch main
 gh run download RUN_ID -n real-world-audit-evidence -D audit-evidence
 ```
 

@@ -1,186 +1,97 @@
 # Agent Readiness Toolkit
 
-**Audit your website or API's machine-readability. Get a score, evidence, and actionable fixes.**
+**Audit what AI crawlers and tools can discover in your website's HTML and OpenAPI docs.**
 
-Free, open-source Python CLI for developers, API teams and technical SEO practitioners. Check observable signals that automated systems can use to interpret websites and APIs, compare changes and add quality gates to CI. **No API key or LLM required.**
+Agent Readiness Toolkit is a free, open-source Python CLI for website owners, developers, and technical SEO teams. It shows where crawlers are blocked, which content and links are visible in the initial HTML, and what your OpenAPI contract exposes. Each report includes evidence, coverage, and suggested fixes. Compare reports after a change or add checks to CI.
 
-[![Release](https://img.shields.io/github/v/release/MrRex168/agent-readiness-toolkit)](https://github.com/MrRex168/agent-readiness-toolkit/releases/latest) [![CI](https://github.com/MrRex168/agent-readiness-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/MrRex168/agent-readiness-toolkit/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release v0.2.0](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.2.0) [![CI](https://github.com/MrRex168/agent-readiness-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/MrRex168/agent-readiness-toolkit/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**In 30 seconds:** scan a public HTTPS website → inspect failed checks and supporting evidence → fix issues → compare before/after results. Scores are technical signals, not proof of AI-agent compatibility.
+**Runs locally with no API key, LLM, or hosted service.** Results describe static evidence within the sampled scope. Crawler access, rendered navigation, and successful agent tasks are distinct outcomes.
 
 ## Quick start
 
-Requires Python 3.10+.
-
-```bash
-python -m pip install "git+https://github.com/MrRex168/agent-readiness-toolkit.git@v0.1.0"
-agent-readiness scan https://example.com
-agent-readiness scan https://example.com --output json
-agent-readiness scan https://example.com --output markdown
-agent-readiness scan https://api.example.com --profile api --api-url https://api.example.com/openapi.json
-```
-
-## Try the 30-second offline demo
-
-Clone the repository and install it as shown in [Development](#development), then run:
-
-```bash
-agent-readiness snapshot examples/demo-site --output terminal
-agent-readiness snapshot examples/demo-before --output json > before.json
-agent-readiness snapshot examples/demo-site --output json > after.json
-agent-readiness compare before.json after.json
-```
-
-This demo uses **synthetic evidence**, requires no website requests, and illustrates individual findings plus before/after changes. See [the demo walkthrough](examples/README.md).
-
-## What v0.2 checks
-
-- Static content, headings, internal links, navigation, and form label signals.
-- Crawler-specific robots decisions with the selected group and matched rule.
-- Same-origin link and sitemap URL sampling, limited to one page by default.
-- OpenAPI JSON operation inventory, responses, path parameters, security
-  declarations and local JSON Pointer references.
-- Evidence coverage, prioritized diagnostics, and report schema and methodology versions.
+Requires Python 3.10 or newer and Git. Run these commands in a Python virtual environment and replace the example URL with a public HTTPS site you can audit.
 
 ```sh
-agent-readiness scan https://example.com --max-pages 3 --crawler ExampleBot --output markdown
-agent-readiness snapshot examples/demo-site --max-pages 2 --output markdown
+python -m pip install "git+https://github.com/MrRex168/agent-readiness-toolkit.git@v0.2.0"
+agent-readiness scan https://example.com --output markdown
 ```
 
-`--crawler` selects the policy to analyze. Additional page fetches use the
-toolkit's own robots policy and remain read-only. The JSON `score` field is the
-legacy weighted structural score. Inspect `assessment`, `coverage`, and
-`diagnostics` alongside it. See [methodology](docs/methodology.md).
+For an API audit, use the API profile with a same-host OpenAPI JSON URL:
 
-## Security limitations
+```sh
+agent-readiness scan https://api.example.com --profile api \
+  --api-url https://api.example.com/openapi.json --output json
+```
 
-The default live path pins connections to a screened public address while
-verifying TLS for the requested hostname. It uses same-origin HTTPS redirects,
-bounded requests, an identity-encoded response limit, and a throttle pause
-between request starts. It stops scheduling requests on HTTP 429 or 503.
-Use the CLI in a trusted local environment. The project does not provide an
-arbitrary-URL hosted service.
+## Try the offline demo
 
-External HTML is parsed as data. Scripts are never run, forms are never
-submitted, and external OpenAPI references are never fetched. See the
-[release notes](docs/release-notes-v0.2.0.md) for transport and analysis limits.
+With the CLI installed, fetch the release's synthetic fixtures and audit two pages:
+
+```sh
+git clone --branch v0.2.0 --depth 1 https://github.com/MrRex168/agent-readiness-toolkit.git
+cd agent-readiness-toolkit
+agent-readiness snapshot examples/demo-site --max-pages 2 --output terminal
+```
+
+**Verified v0.2.0 result**
+
+```text
+Assessment: Incomplete evidence
+Weighted evidence coverage: 100.0%
+Page diagnostics: 0 failed, 1 unknown
+Pages sampled: 2
+Snapshot score: 100/100 (legacy structural score)
+```
+
+The setup page has zero discoverable same-origin navigation links in its saved HTML. The report flags that gap as unknown even though every weighted structural check passes. The fixture is synthetic, and the snapshot audit makes no HTTP or DNS requests. [Demo walkthrough](examples/README.md)
+
+## What it checks
+
+| Audit area | Evidence |
+| --- | --- |
+| Crawler access | Robots policy for a chosen user agent, including the selected group and matching rule |
+| Static website content | Titles, headings, landmarks, readable text, and signs that content may depend on JavaScript |
+| Links and forms | Discoverable internal links, static label signals such as image alt text, and visible form controls |
+| Structured data and discovery | Sitemap structure, typed JSON-LD, and bounded same-origin page sampling |
+| OpenAPI contracts | JSON operation inventory, responses, path parameters, security declarations, and local JSON Pointer references |
+
+Live scans sample one page by default. Use `--max-pages 3` for a small same-origin sample and `--crawler ExampleBot` to check that crawler's robots policy. Additional page fetches use the toolkit's own robots policy. [Scoring and evidence coverage](docs/methodology.md) · [Supported checks and limits](docs/release-notes-v0.2.0.md)
+
+## Compare results and add CI gates
+
+Save JSON reports before and after a change, then compare them offline:
+
+```sh
+agent-readiness scan https://example.com --output json > before.json
+# Deploy your changes before taking the second sample.
+agent-readiness scan https://example.com --output json > after.json
+agent-readiness compare before.json after.json --output markdown
+```
+
+The comparison shows status changes by check and page. Numeric deltas in terminal and Markdown output require aligned evidence. JSON consumers can use `comparable_delta`.
+
+Use `--require sitemap` to gate on a specific passing check, or `--min-score 80` to gate on the legacy structural score with complete weighted evidence. A failed gate exits with code 1. Invalid input exits with code 2. [Benchmarks and reviewed expectations](docs/benchmarking.md)
+
+## Validation
+
+**158 tests passed** on the release suite. The CI matrix covered Python 3.10–3.13 and passed the package smoke job. [Release CI](https://github.com/MrRex168/agent-readiness-toolkit/actions/runs/48783639787)
+
+**Five-site validation** covered Python.org, React.dev, WeddingFlow, Books to Scrape, and Swagger Petstore. The independent review used captured HTML and the Petstore OpenAPI contract. Offline replay verified all 10 source fingerprints and confirmed the fix for false warnings on 22 image-only links with valid alt text. The sample covers static entry pages and one API contract. [Evidence collection](https://github.com/MrRex168/agent-readiness-toolkit/actions/runs/48775109632) · [Offline replay](https://github.com/MrRex168/agent-readiness-toolkit/actions/runs/48776326149)
+
+## Offline evidence and safety
+
+For your own offline audit, supply `manifest.json` with the original HTTPS URL and an `index.html` file. Include robots, sitemap, or OpenAPI files as available. Snapshots support SHA-256 verification and report fingerprints for the saved files. [Snapshot fixtures](examples/README.md) · [Evidence collection and review](docs/github-hosted-validation.md)
+
+Run live scans in a trusted local environment. The CLI pins HTTPS connections to screened public addresses, verifies the hostname, and bounds redirects, requests, and response size. It does not execute site scripts, submit forms, or fetch remote OpenAPI references. [Transport and analysis limits](docs/release-notes-v0.2.0.md#compatibility-and-limits)
 
 ## Development
 
-```bash
+From a repository checkout, install the local source and run the test suite:
+
+```sh
 python -m pip install -e '.[dev]'
 python -m pytest -q
 ```
 
-## Scope
-
-The checks validate surface signals, not comprehensive Schema.org semantic correctness or full OpenAPI conformance. The CLI also supports before/after comparisons, benchmark agreement gates, CI scan gates and offline evidence snapshots. The release notes document remaining limits and the real-world validation plan.
-
-MIT licensed. See [methodology](docs/methodology.md).
-
-## Compare before and after
-
-Save JSON reports, make your website changes, then compare:
-
-```bash
-agent-readiness scan https://example.com --output json > before.json
-# Deploy your changes
-agent-readiness scan https://example.com --output json > after.json
-agent-readiness compare before.json after.json
-agent-readiness compare before.json after.json --output markdown
-```
-
-Comparisons include page diagnostics keyed by check and URL. Terminal and Markdown show a numeric change only for aligned evidence. JSON retains the legacy `delta` for compatibility and exposes `comparable_delta` for aligned reports. Comparison labels failed-to-passed checks as **fixed**, passed-to-failed checks as **regressed**, and changes involving unknown or missing checks as **changed**. The comparison is offline and requires matching target URLs and profiles. A score delta is not a substitute for reviewing the check-level evidence.
-
-## Audit accuracy
-
-Sitemap checks parse XML and recognize both `urlset` and `sitemapindex` roots, including the standard sitemap namespace. JSON-LD checks require a context and at least one typed entity, including entities nested in an `@graph`. This is **not** a full Schema.org validation: it checks structural evidence, not whether claims are accurate or complete.
-
-## Reproducible validation
-
-The [validation matrix](docs/validation.md) documents deterministic website and API scenarios, expected results, and current accuracy limitations. Run `python -m pytest -q` to verify behavior without accessing external websites.
-
-## Python integration
-
-Use `agent_readiness.core.evaluate(url, profile="website")` as the canonical Python entrypoint. The older `agent_readiness.cli.audit(...)` function remains as a compatibility alias and delegates to the same engine. The CLI `scan` command also uses `evaluate`.
-
-## Benchmark audit accuracy
-
-Compare a saved JSON report against manually reviewed expected check statuses:
-
-```bash
-agent-readiness review-template report.json > reference.json
-# Independently review evidence and fill in expected statuses in reference.json
-agent-readiness benchmark report.json reference.json
-agent-readiness benchmark report.json reference.json --output json
-```
-
-See [benchmarking methodology](docs/benchmarking.md). This measures agreement with human-reviewed expectations; the [limited three-site review](docs/validation-results-v0.1.0.md) is not a representative accuracy benchmark.
-
-## CI benchmark gate
-
-Use a reviewed reference file to fail CI when check-level agreement falls below a chosen threshold:
-
-```bash
-agent-readiness benchmark report.json reference.json --min-accuracy 95
-```
-
-Exit code `0` means the gate passed, `1` means agreement fell below the threshold, and `2` means invalid input. Without `--min-accuracy`, the command reports mismatches without failing the build. The gate measures agreement with **your reviewed expectations**, not actual agent performance.
-
-## CI scan gates
-
-Optionally fail a pipeline when a scan score is too low or a required check does not pass:
-
-```bash
-agent-readiness scan https://example.com --min-score 80
-agent-readiness scan https://example.com --require sitemap --require jsonld
-agent-readiness scan https://example.com --output json --min-score 80 > report.json
-```
-
-Exit code `0` means all configured gates pass, `1` means a gate fails, and `2` means an invalid scan or input. Without gate options, scans remain reporting-only. Required checks with `unknown` or missing status do **not** pass. Minimum-score gates require full legacy evidence coverage. Use named checks for narrower CI rules.
-
-## Offline snapshot audits
-
-Audit previously collected website evidence **without making any HTTP or DNS requests**. Create a directory containing `manifest.json` and `index.html`; optionally include `robots.txt`, `sitemap.xml`, and `openapi.json` for API audits.
-
-```json
-{"url":"https://example.com"}
-```
-
-```bash
-agent-readiness snapshot ./evidence --output json > report.json
-agent-readiness snapshot ./evidence --profile api
-```
-
-For an API snapshot, include `"api_url":"https://example.com/openapi.json"` in the manifest and supply `openapi.json`. Record optional HTTP outcomes in `http_status`, for example `"http_status":{"sitemap.xml":404}`. Both live scans and snapshots treat 404 and 410 as evidence of absence. Other HTTP errors, including 429 and 503, remain **unknown**. Snapshot files must be at most 1 MB each. Saved evidence can be replayed offline and may be stale or incomplete.
-
-## Verify snapshot evidence integrity
-
-For reproducible reviews, optionally add SHA-256 digests of saved files to `manifest.json`:
-
-```json
-{
-  "url": "https://example.com",
-  "sha256": {
-    "index.html": "REPLACE_WITH_64_CHARACTER_SHA256_HEX_DIGEST"
-  }
-}
-```
-
-The snapshot command rejects checksum mismatches, invalid digests, checksums for missing files, and symbolic links. Every successful snapshot report includes `evidence_sha256` fingerprints, even if the manifest omits checksums. Hashes demonstrate file consistency, **not** that the files originated from the stated website or reflect its current state.
-
-## Release status
-
-**v0.2.0 is a release candidate.** The install command above uses the published v0.1.0 tag. Install the candidate from its checkout with `python -m pip install -e .`. **v0.1.0 is released.** [Download the release](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.1.0), review the [changelog](CHANGELOG.md), [validation record](docs/validation-results-v0.1.0.md), and [validation protocol](docs/real-world-validation.md). Passing CI alone does not establish real-world audit accuracy.
-
-## OpenAPI evidence checks
-
-For the API profile, the scanner checks that a JSON document declares an OpenAPI 3.x or Swagger 2.0 version, includes non-empty `info.title` and `info.version`, and contains structurally valid `paths` and operation objects. Failed checks now include a specific reason. **This is not full OpenAPI conformance validation**: schemas, references, parameter definitions and responses are not comprehensively checked. YAML specifications are not supported in this version.
-
-## Validate without a local Python environment
-
-Maintainers can manually run the [GitHub-hosted public-site audit](docs/github-hosted-validation.md) to collect candidate reports and blank independent review worksheets. This opt-in workflow collects a small fixed cohort spanning website and API contexts. Review captured evidence independently before drawing conclusions.
-
-## Limited real-world validation
-
-The [v0.1.0 validation record](docs/validation-results-v0.1.0.md) documents 21 check outcomes across three public websites, the identified corrections and source integrity hashes. This is a small manual evidence review, **not** a representative accuracy estimate or proof of agent compatibility.
+Python integrations can call `agent_readiness.core.evaluate()`. [Validation matrix](docs/validation.md) · [Changelog](CHANGELOG.md) · [GitHub release](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.2.0) · [MIT license](LICENSE)

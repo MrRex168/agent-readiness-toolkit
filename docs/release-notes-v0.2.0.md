@@ -1,4 +1,6 @@
-# Agent Readiness Toolkit v0.2.0 release candidate
+# Agent Readiness Toolkit v0.2.0
+
+[Published release](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.2.0) · [Installation](../README.md#quick-start)
 
 The CLI reports static website and API diagnostics with evidence, scope,
 coverage and prioritized fixes. The core is deterministic and offline snapshots
@@ -36,15 +38,7 @@ hashes identity-encoded response bytes. Neither establishes provenance on its ow
 
 ## Release validation
 
-Run the supported Python CI matrix, install both distribution artifacts in
-fresh environments, and exercise the offline demo from the installed command.
-Review transport policy tests, then independently review evidence from a small
-authorized set of server-rendered, JS-heavy, SaaS, e-commerce and API sites.
-Record sampled URLs, agent token, collection time, artifact hashes, disagreements
-and coverage. Use the same methodology and scope for paired remediation samples.
-The fixtures and three-site v0.1 record do not establish live v0.2 accuracy.
-
-The [hosted validation guide](github-hosted-validation.md) describes the fixed cohort and artifact review. Review raw captured evidence before opening scanner output, then record disagreements, unknowns and acquisition limitations. Record the review and any resulting corrections before publication.
+The release suite passed 158 tests, the Python 3.10–3.13 matrix, and the package smoke job. Both distribution formats installed in fresh environments and replayed the offline demo. The five-site review covered captured static entry pages from Python.org, React.dev, WeddingFlow, Books to Scrape, and Swagger Petstore, plus Petstore's OpenAPI JSON. See [release CI](https://github.com/MrRex168/agent-readiness-toolkit/actions/runs/48783639787) and [the hosted validation run](https://github.com/MrRex168/agent-readiness-toolkit/actions/runs/48775109632).
 
 ### Final static navigation correction
 
@@ -59,3 +53,5 @@ static name signal, so a label can still warrant a usability review.
 To verify the correction on the same bytes, dispatch the validation workflow
 with `replay_run_id=48775109632`. Replay checks saved fingerprints before
 comparing diagnostic results and makes no requests to the sampled sites.
+
+The [verified offline replay](https://github.com/MrRex168/agent-readiness-toolkit/actions/runs/48776326149) checked all ten source fingerprints and resolved the three navigation false failures. WeddingFlow and Petstore report zero discoverable static navigation links. Legacy scores stayed the same.
