@@ -44,4 +44,18 @@ Record sampled URLs, agent token, collection time, artifact hashes, disagreement
 and coverage. Use the same methodology and scope for paired remediation samples.
 The fixtures and three-site v0.1 record do not establish live v0.2 accuracy.
 
-The [hosted validation guide](github-hosted-validation.md) describes the fixed cohort and artifact review. Review raw captured evidence before opening scanner output, then record disagreements, unknowns and acquisition limitations. Release approval remains pending until that review is complete.
+The [hosted validation guide](github-hosted-validation.md) describes the fixed cohort and artifact review. Review raw captured evidence before opening scanner output, then record disagreements, unknowns and acquisition limitations. Record the review and any resulting corrections before publication.
+
+### Final static navigation correction
+
+The independent review of artifact `16518251113` identified three
+`internal_navigation` false failures across 22 image-only links with non-empty
+alternative text. The check now recognizes linked-image alt text, explicit
+ARIA names and referenced labels, link text, and title fallback. A page with
+zero eligible static links has an explicit discovery gap. Browser-rendered
+navigation is outside this observation. The check reports the presence of a
+static name signal, so a label can still warrant a usability review.
+
+To verify the correction on the same bytes, dispatch the validation workflow
+with `replay_run_id=48775109632`. Replay checks saved fingerprints before
+comparing diagnostic results and makes no requests to the sampled sites.

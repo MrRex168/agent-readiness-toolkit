@@ -1,5 +1,5 @@
 """Static page observations and bounded, same-origin URL discovery."""
-from collections import deque
+from collections import Counter, deque
 from urllib.parse import urljoin, urlsplit
 import xml.etree.ElementTree as ET
 
@@ -43,18 +43,53 @@ def diagnostic(key, status, url, evidence, fix="", priority="medium"):
             "fix": fix, "priority": priority}
 
 
+def image_alternatives(element):
+    images = [element] if element.name == "img" else element.find_all("img", alt=True)
+    return excerpt(" ".join(image.get("alt", "") for image in images))
+
+
+def static_link_label(anchor, references):
+    """Identify a static name signal without simulating the accessibility tree."""
+    referenced = " ".join(references.get(key, "") for key in anchor.get("aria-labelledby", "").split())
+    candidates = (
+        ("aria-labelledby", referenced),
+        ("aria-label", anchor.get("aria-label", "")),
+        ("text", anchor.get_text(" ", strip=True)),
+        ("image alt", image_alternatives(anchor)),
+        ("title", anchor.get("title", "")),
+    )
+    for signal, value in candidates:
+        if label := excerpt(value):
+            return label, signal
+    return "", None
+
+
 def inspect_page(html, url):
     soup = BeautifulSoup(html, "html.parser")
+    referenced_ids = {key for anchor in soup.select("a[href][aria-labelledby]")
+                      for key in anchor["aria-labelledby"].split()}
+    references = {}
+    # Explicit ARIA references can name a link even when the referenced node is hidden.
+    for node in soup.find_all(id=True):
+        if (key := node["id"]) in referenced_ids and key not in references:
+            references[key] = (excerpt(node.get("aria-label", ""))
+                               or excerpt(node.get_text(" ", strip=True)) or image_alternatives(node))
     for element in soup.select("script,style,template,[hidden],[aria-hidden=true]"):
         element.extract()
     main = soup.select_one('main,[role~="main"]')
     text = (main or soup.body or soup).get_text(" ", strip=True)
     links = []
+    signals = Counter()
+    unnamed_urls = []
     for anchor in soup.find_all("a", href=True):
         href = page_url(url, anchor["href"], url)
         if href:
-            label = anchor.get("aria-label") or anchor.get_text(" ", strip=True)
-            links.append((href, excerpt(label)))
+            label, signal = static_link_label(anchor, references)
+            links.append((href, label))
+            if signal:
+                signals[signal] += 1
+            elif len(unnamed_urls) < 3:
+                unnamed_urls.append(href)
     controls = []
     for control in soup.select("form input,form textarea,form select,form button"):
         if control.get("type", "").lower() == "hidden":
@@ -83,11 +118,26 @@ def inspect_page(html, url):
     findings.append(diagnostic("page_heading", "pass" if any(headings) else "fail", url,
                                f"Observed H1 headings: {headings[:5]}",
                                "" if any(headings) else "Add a descriptive page heading.", "low"))
-    nav_links = len(soup.select("nav a[href], [role=navigation] a[href]"))
-    unnamed = sum(not label for _, label in links)
-    findings.append(diagnostic("internal_navigation", "fail" if unnamed else "info", url,
-                               f"{len(links)} same-origin anchors, {nav_links} navigation anchors, {unnamed} without text labels",
-                               "Give each internal link a descriptive label." if unnamed else ""))
+    unnamed = len(links) - sum(signals.values())
+    if not links:
+        navigation = diagnostic(
+            "internal_navigation", "unknown", url,
+            "Zero discoverable same-origin static navigation links in fetched HTML. "
+            "Rendered navigation was not evaluated.",
+            "Expose key public routes through links in the initial HTML where possible.",
+        )
+    else:
+        signals_summary = ", ".join(f"{count} {signal}" for signal, count in sorted(signals.items()))
+        evidence = f"{len(links)} same-origin static anchors, {unnamed} without a static label signal"
+        if signals_summary:
+            evidence += f". Label signals: {signals_summary}"
+        if unnamed_urls:
+            evidence += ". Unlabeled destinations (sample): " + ", ".join(excerpt(href) for href in unnamed_urls)
+        navigation = diagnostic(
+            "internal_navigation", "fail" if unnamed else "info", url, evidence,
+            "Add descriptive link text, ARIA labels, or meaningful alternative text on linked images." if unnamed else "",
+        )
+    findings.append(navigation)
     forms = soup.find_all("form")
     if forms or soup.select("button,[role=button]"):
         methods = sorted({form.get("method", "get").lower() for form in forms})[:8]
