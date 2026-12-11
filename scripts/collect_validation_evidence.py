@@ -14,6 +14,7 @@ from urllib.parse import urljoin
 import httpx
 
 from agent_readiness.cli import get, guard
+from agent_readiness.transport import Fetcher
 from agent_readiness.snapshot import snapshot_audit
 from agent_readiness.review import make_template
 
@@ -26,20 +27,21 @@ RESOURCES = {"index.html": "", "robots.txt": "/robots.txt", "sitemap.xml": "/sit
 MAX_BYTES = 1_000_000
 
 
-def collect_one(url: str, root: Path, client: httpx.Client) -> dict:
-    """Capture raw bytes from the same requests that will be audited offline."""
+def collect_one(url: str, root: Path, client: httpx.Client | Fetcher) -> dict:
+    """Capture normalized UTF-8 evidence for exact offline replay."""
     if url not in TARGETS:
         raise ValueError("Only reviewed, fixed public targets are allowed")
-    guard(url)
+    if not isinstance(client, Fetcher):
+        guard(url)
     folder = root / url.removeprefix("https://").replace(".", "_")
-    folder.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=False)
     observed_at = datetime.now(timezone.utc).isoformat()
     record = {"target": url, "observed_at_utc": observed_at, "resources": {}, "status": "incomplete"}
     manifest = {"url": url, "sha256": {}}
 
     for filename, suffix in RESOURCES.items():
         resource_url = urljoin(url, suffix) if suffix else url
-        # get() enforces HTTPS, public-IP checks, response size, no redirects and timeouts.
+        # The maintainer entry point uses the pinned, budgeted transport.
         body, detail = get(client, resource_url)
         item = {"url": resource_url, "result": detail}
         if isinstance(body, str):
@@ -77,12 +79,11 @@ def main() -> None:
     root = Path("audit-results")
     root.mkdir(exist_ok=True)
     results = []
-    with httpx.Client(timeout=httpx.Timeout(8, connect=4), trust_env=False) as client:
-        for target in TARGETS:
-            try:
-                results.append(collect_one(target, root, client))
-            except (OSError, ValueError, httpx.HTTPError) as exc:
-                results.append({"target": target, "status": "error", "error": str(exc)})
+    for target in TARGETS:
+        try:
+            results.append(collect_one(target, root, Fetcher()))
+        except (OSError, ValueError, httpx.HTTPError) as exc:
+            results.append({"target": target, "status": "error", "error": str(exc)})
     (root / "summary.json").write_text(json.dumps({
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "results": results,

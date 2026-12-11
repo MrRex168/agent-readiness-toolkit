@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 from .core import evaluate
 from .gates import gate_report
 from .report import render_report
+from .transport import Fetcher
 
 app = typer.Typer(add_completion=False)
 from .compare import reports as compare_reports
@@ -39,7 +40,9 @@ def guard(url: str) -> str:
     return url
 
 
-def get(client: httpx.Client, url: str):
+def get(client: httpx.Client | Fetcher, url: str):
+    if isinstance(client, Fetcher):
+        return client.fetch(url).legacy()
     try:
         # Revalidation is a defense-in-depth check, not DNS pinning.
         # This CLI must not be exposed as a multi-tenant URL fetcher.

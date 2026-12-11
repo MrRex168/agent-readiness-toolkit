@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+ 
+### v0.2.0 release candidate
+
+- Versioned reports, evidence coverage, compatibility-aware comparison and prioritized diagnostics.
+- Pinned HTTPS transport, bounded same-origin redirects and optional page discovery.
+- Static content, navigation, forms, crawler policy and OpenAPI contract observations.
+- Offline multi-page evidence and shared Markdown and terminal reporting.
 
 ### v0.1.0 release candidate
 

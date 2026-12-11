@@ -15,3 +15,12 @@ The before snapshot intentionally omits the page language, meta description, mai
 Use `agent-readiness snapshot examples/demo-site --output terminal` to see individual check evidence.
 
 A higher score does **not** prove an AI agent will prefer the site. This demo exercises deterministic signal checks and comparison behavior.
+
+## Sample two pages offline
+
+```sh
+agent-readiness snapshot examples/demo-site --max-pages 2 --output markdown
+```
+
+The manifest maps the linked `/setup` route to `page-1.html`. The report
+includes observations for both pages. No network is needed.
