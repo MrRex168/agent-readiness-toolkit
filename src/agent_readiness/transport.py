@@ -94,13 +94,15 @@ def safe_url(url):
 
 
 class Fetcher:
-    def __init__(self, *, max_requests=20, max_redirects=3, seconds=30):
+    def __init__(self, *, max_requests=20, max_redirects=3, seconds=30, request_interval=0.25):
         self.remaining = max_requests
         self.max_redirects = max_redirects
         self.deadline = time.monotonic() + seconds
         self.context = ssl.create_default_context()
         self.observations = {}
         self.halted = False
+        self.request_interval = request_interval
+        self.next_request = 0.0
 
     def timeout(self):
         remaining = self.deadline - time.monotonic()
@@ -133,6 +135,12 @@ class Fetcher:
                 visited.add(current)
                 self.timeout()
                 addresses = checked_addresses(candidate.raw_host.decode("ascii").rstrip("."))
+                wait = self.next_request - time.monotonic()
+                if wait > 0:
+                    if wait >= self.timeout():
+                        raise TimeoutError("Audit deadline reached")
+                    time.sleep(wait)
+                self.next_request = time.monotonic() + self.request_interval
                 self.remaining -= 1
                 with self.request(candidate, addresses) as response:
                     status = response.status

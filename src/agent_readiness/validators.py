@@ -7,6 +7,8 @@ SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
 def sitemap_valid(body: str) -> bool:
     """Accept URL sets and sitemap indexes, with or without XML namespaces."""
+    if "<!doctype" in body.lower() or "<!entity" in body.lower():
+        return False
     try:
         root = ET.fromstring(body)
     except ET.ParseError:
@@ -37,6 +39,6 @@ def jsonld_types(texts: list[str]) -> tuple[bool,list[str]]:
     for text in texts:
         try:
             walk(json.loads(text))
-        except (ValueError,TypeError):
+        except (ValueError, TypeError, RecursionError):
             continue
     return bool(types), sorted(types)

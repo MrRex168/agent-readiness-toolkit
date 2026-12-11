@@ -75,15 +75,42 @@ def markdown_text(value):
 
 
 def comparable(before, after):
-    return all(before.get(key) == after.get(key) for key in (
-        "methodology_version", "source", "scope", "audit_options",
-        "coverage",
-    )) if "coverage" not in before and "coverage" not in after else (
-        all(before.get(key) == after.get(key) for key in (
-            "methodology_version", "source", "scope", "audit_options",
-        ))
-        and (before.get("coverage") or {}).get("coverage_percent")
-        == (after.get("coverage") or {}).get("coverage_percent")
-        and {item["id"] for item in before["findings"] if item["status"] != "unknown"}
-        == {item["id"] for item in after["findings"] if item["status"] != "unknown"}
-    )
+    context_fields = ("methodology_version", "source", "scope", "audit_options")
+    if any(before.get(key) != after.get(key) for key in context_fields):
+        return False
+    if any((report.get("audit_options") or {}).get("query_redacted") for report in (before, after)):
+        return False
+    if "coverage" not in before and "coverage" not in after:
+        return True
+
+    def evaluated(report):
+        return {item["id"] for item in report["findings"] if item["status"] != "unknown"}
+
+    return evaluated(before) == evaluated(after)
+
+
+def render_report(report, output, *, label="Agent Readiness"):
+    emit = markdown_text if output == "markdown" else safe_text
+    coverage = report.get("coverage")
+    if coverage is None or coverage["coverage_percent"] == 100:
+        score = f"Legacy structural score: {report['score']}/100"
+    else:
+        score = (f"Evidence incomplete ({coverage['coverage_percent']}% coverage). "
+                 f"Legacy structural score: {report['score']}/100 on observed evidence")
+    if output == "markdown":
+        lines = [f"# {emit(label)}", "", emit(score), ""]
+    else:
+        lines = [f"{label}: {score}"]
+    if "assessment" in report:
+        lines.append(f"Assessment: {emit(report['assessment'].replace('_', ' '))}")
+    if report.get("scope"):
+        lines.append(f"Pages sampled: {len(report['scope'])}")
+    for item in report.get("diagnostics", []) + report["findings"]:
+        detail = f"{emit(item['status'])} {emit(item['id'])}"
+        if item.get("url"):
+            detail += f" ({emit(item['url'])})"
+        detail += f" — {emit(item['evidence'])}"
+        if item.get("fix"):
+            detail += f" Fix: {emit(item['fix'])}"
+        lines.append(("- " if output == "markdown" else "  ") + detail)
+    return "\n".join(lines)

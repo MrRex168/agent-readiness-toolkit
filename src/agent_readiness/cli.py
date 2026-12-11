@@ -10,6 +10,7 @@ import typer
 from bs4 import BeautifulSoup
 from .core import evaluate
 from .gates import gate_report
+from .report import render_report
 
 app = typer.Typer(add_completion=False)
 from .compare import reports as compare_reports
@@ -66,28 +67,23 @@ def audit(url: str, profile: str = "website", api_url: str | None = None, client
 
 
 @app.command()
-def scan(url: str, profile: str = "website", api_url: str = "", output: str = "terminal", min_score: int | None = None, require: list[str] | None = None):
+def scan(url: str, profile: str = "website", api_url: str = "", output: str = "terminal", min_score: int | None = None, require: list[str] | None = None, max_pages: int = 1, crawler: str = "AgentReadinessToolkit"):
     """Scan public HTTPS website or explicitly advertised API."""
     if output not in ("terminal", "json", "markdown"):
         raise typer.BadParameter("output must be terminal, json or markdown")
     try:
-        report = evaluate(url, profile, api_url or None)
+        options = {}
+        if max_pages != 1 or crawler != "AgentReadinessToolkit":
+            options = {"max_pages": max_pages, "crawler": crawler}
+        report = evaluate(url, profile, api_url or None, **options)
         failures = gate_report(report, min_score, tuple(require or ()))
     except (ValueError, OSError) as exc:
         typer.echo(f"Audit error: {exc}", err=True)
         raise typer.Exit(2) from exc
     if output == "json":
         typer.echo(json.dumps(report, indent=2))
-    elif output == "markdown":
-        lines = [f"# Agent Readiness: {url}", f"Score: {report['score']}/100", "",
-                 "| Check | Status | Evidence | Fix |", "|---|---|---|---|"]
-        for f in report["findings"]:
-            lines.append("| " + " | ".join(str(f[key]).replace("|", "\\|") for key in ("id", "status", "evidence", "fix")) + " |")
-        typer.echo("\n".join(lines))
     else:
-        typer.echo(f"Agent Readiness: {report['score']}/100")
-        for f in report["findings"]:
-            typer.echo(f"  {f['status']:7} {f['id']:20} {f['evidence']}")
+        typer.echo(render_report(report, output))
 
     if failures:
         for failure in failures:
