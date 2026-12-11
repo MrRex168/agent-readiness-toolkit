@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 from bs4 import BeautifulSoup
 from .validators import sitemap_valid, jsonld_types
+from .report import report_metadata
 from .robots import robots_evidence
 from .openapi import openapi_evidence
 
@@ -66,7 +67,7 @@ def evaluate(url: str, profile: str = "website", api_url: str | None = None, cli
         numerator=sum(x["weight"] for x in findings if x["status"]=="pass")
         return {"target":url,"profile":profile,"score":round(numerator*100/denominator) if denominator else None,
                 "score_basis":{"passed_weight":numerator,"applicable_weight":denominator},
-                "findings":findings,"disclaimer":"Observable technical signals only; not a guarantee of agent discoverability or preference."}
+                **report_metadata(findings), "findings":findings,"disclaimer":"Observable technical signals only; not a guarantee of agent discoverability or preference."}
     finally:
         if own:
             client.close()

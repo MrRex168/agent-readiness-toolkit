@@ -17,6 +17,9 @@ def gate_report(report: dict, min_score: int | None = None, require: tuple[str, 
     failures=[]
     score=report.get("score")
     if min_score is not None:
+        coverage = report.get("coverage")
+        if coverage is not None and coverage.get("coverage_percent") != 100:
+            failures.append("Score gate requires complete evidence coverage; use --require for individual checks")
         if isinstance(score,bool) or not isinstance(score,(int,float)) or not 0 <= score <= 100:
             failures.append("Score is unavailable or invalid")
         elif score < min_score:
