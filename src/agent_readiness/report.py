@@ -1,6 +1,8 @@
 """Versioned report metadata and validation shared by report consumers."""
+import hashlib
 import math
 import re
+from urllib.parse import urlsplit
 
 SCHEMA_VERSION = 2
 METHODOLOGY_VERSION = "0.2"
@@ -41,10 +43,40 @@ def report_metadata(findings):
     }
 
 
+def diagnostic_identity(check_id, url):
+    parsed = urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    authority = f"[{host}]" if ":" in host else host
+    if parsed.port not in (None, 443):
+        authority += f":{parsed.port}"
+    canonical = parsed._replace(netloc=authority, path=parsed.path or "/", query="", fragment="").geturl()
+    return f"{check_id}:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
+
+
+def index_diagnostics(report):
+    diagnostics = report.get("diagnostics", [])
+    if not isinstance(diagnostics, list):
+        raise ValueError("Report diagnostics must be a list")
+    indexed = {}
+    for item in diagnostics:
+        if (not isinstance(item, dict) or not isinstance(item.get("id"), str)
+                or not item["id"] or item.get("status") not in (*STATUSES, "info")
+                or not isinstance(item.get("url"), str)):
+            raise ValueError("Invalid diagnostic finding")
+        url = urlsplit(item["url"])
+        if url.scheme != "https" or not url.hostname:
+            raise ValueError("Invalid diagnostic URL")
+        identity = diagnostic_identity(item["id"], item["url"])
+        if item.get("identity", identity) != identity or identity in indexed:
+            raise ValueError("Invalid or duplicate diagnostic identity")
+        indexed[identity] = item
+    return indexed
+
+
 def validate_report(report):
     if not isinstance(report, dict):
         raise ValueError("Report must be an object")
-    if report.get("schema_version", 1) not in (1, SCHEMA_VERSION):
+    if type(report.get("schema_version", 1)) is not int or report.get("schema_version", 1) not in (1, SCHEMA_VERSION):
         raise ValueError("Unsupported report schema version")
     if not isinstance(report.get("target"), str) or report.get("profile") not in ("website", "api"):
         raise ValueError("Report requires target and supported profile")
@@ -65,6 +97,10 @@ def validate_report(report):
     score = report.get("score")
     if score is not None and (type(score) not in (int, float) or not 0 <= score <= 100 or not math.isfinite(score)):
         raise ValueError("Invalid report score")
+    scope = report.get("scope", [])
+    if not isinstance(scope, list) or not all(isinstance(url, str) for url in scope):
+        raise ValueError("Report scope must be a list of URLs")
+    index_diagnostics(report)
     return findings
 
 
@@ -83,8 +119,8 @@ def comparable(before, after):
         return False
     if any((report.get("audit_options") or {}).get("query_redacted") for report in (before, after)):
         return False
-    if "coverage" not in before and "coverage" not in after:
-        return True
+    if ("coverage" in before) != ("coverage" in after):
+        return False
 
     def evaluated(report):
         return {item["id"] for item in report["findings"] if item["status"] != "unknown"}
@@ -92,22 +128,27 @@ def comparable(before, after):
     return evaluated(before) == evaluated(after)
 
 
-def render_report(report, output, *, label="Agent Readiness"):
+def render_report(report, output, *, label="Agent Readiness", score_label="Legacy structural score"):
     emit = markdown_text if output == "markdown" else safe_text
     coverage = report.get("coverage")
-    if coverage is None or coverage["coverage_percent"] == 100:
-        score = f"Legacy structural score: {report['score']}/100"
-    else:
-        score = (f"Evidence incomplete ({coverage['coverage_percent']}% coverage). "
-                 f"Legacy structural score: {report['score']}/100 on observed evidence")
-    if output == "markdown":
-        lines = [f"# {emit(label)}", "", emit(score), ""]
-    else:
-        lines = [f"{label}: {score}"]
-    if "assessment" in report:
-        lines.append(f"Assessment: {emit(report['assessment'].replace('_', ' '))}")
+    score = f"{score_label}: {report['score']}/100"
+    if score_label != "Legacy structural score":
+        score += " (legacy structural score)"
+    lines = [f"# {emit(label)}", ""] if output == "markdown" else [label]
+    assessments = {
+        "issues_observed": "Issues observed",
+        "incomplete": "Incomplete evidence",
+        "observed_checks_pass": "Observed checks pass within sampled scope",
+    }
+    assessment = report.get("assessment")
+    if assessment in assessments:
+        lines.append(f"Assessment: {assessments[assessment]}")
+        lines.append("This audit does not establish agent readiness or task success.")
+    if coverage is not None:
+        lines.append(f"Weighted evidence coverage: {coverage['coverage_percent']}%")
     if report.get("scope"):
         lines.append(f"Pages sampled: {len(report['scope'])}")
+    lines.extend((emit(score), ""))
     for item in report.get("diagnostics", []) + report["findings"]:
         detail = f"{emit(item['status'])} {emit(item['id'])}"
         if item.get("url"):

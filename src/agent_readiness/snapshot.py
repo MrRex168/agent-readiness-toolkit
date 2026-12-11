@@ -9,6 +9,7 @@ import typer
 from .core import evaluate
 from .report import render_report
 from .website import page_url
+from .transport import unavailable_evidence
 
 MAX_BYTES = 1_000_000
 
@@ -60,7 +61,7 @@ def snapshot_audit(directory: Path, *, profile: str = "website", max_pages: int 
             raise ValueError(f"Snapshot symlinks are not allowed: {filename}")
         if not path.is_file():
             code = http_status.get(filename)
-            evidence[target] = (False, f"HTTP {code}") if code is not None else (None, "Not supplied in snapshot")
+            evidence[target] = unavailable_evidence(code) if code is not None else (None, "Not supplied in snapshot")
             continue
         if filename in http_status:
             raise ValueError(f"Conflicting HTTP failure and saved body for {filename}")
@@ -100,6 +101,4 @@ def snapshot_command(directory: Path, profile: str = "website", output: str = "j
     if output=="json":
         typer.echo(json.dumps(result,indent=2))
     else:
-        if output == "terminal" and result["confidence"] == "complete":
-            typer.echo(f"Snapshot score: {result['score']}/100 (legacy structural score)")
-        typer.echo(render_report(result, output, label="Offline snapshot"))
+        typer.echo(render_report(result, output, label="Offline snapshot", score_label="Snapshot score"))

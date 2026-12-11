@@ -63,6 +63,12 @@ class PinnedConnection(http.client.HTTPSConnection):
             raise
 
 
+def unavailable_evidence(status, reason=None):
+    """Only a confirmed missing resource establishes negative evidence."""
+    return (False if status in (404, 410) else None,
+            reason or (f"HTTP {status}" if status is not None else "Unavailable"))
+
+
 @dataclass(frozen=True)
 class Observation:
     url: str
@@ -76,9 +82,7 @@ class Observation:
     def legacy(self):
         if self.text is not None:
             return self.text, "HTTP 200"
-        if self.status in (404, 410):
-            return False, f"HTTP {self.status}"
-        return None, self.reason
+        return unavailable_evidence(self.status, self.reason)
 
     def metadata(self):
         return {

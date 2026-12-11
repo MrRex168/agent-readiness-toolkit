@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup
 from .core import evaluate
 from .gates import gate_report
 from .report import render_report
-from .transport import Fetcher
+from .transport import Fetcher, unavailable_evidence
 
 app = typer.Typer(add_completion=False)
 from .compare import reports as compare_reports
@@ -55,7 +55,7 @@ def get(client: httpx.Client | Fetcher, url: str):
                 if len(data) > 1_000_000:
                     return None, "Response too large"
             if r.status_code != 200:
-                return False, f"HTTP {r.status_code}"
+                return unavailable_evidence(r.status_code)
             return bytes(data).decode(r.encoding or "utf-8", errors="replace"), "HTTP 200"
     except (httpx.HTTPError, ValueError, OSError) as exc:
         return None, str(exc)

@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 
 from bs4 import BeautifulSoup
 
+from .report import diagnostic_identity
 from .robots import robots_access, robots_evidence
 from .transport import USER_AGENT, safe_url
 
@@ -36,7 +37,9 @@ def excerpt(value, limit=160):
 
 
 def diagnostic(key, status, url, evidence, fix="", priority="medium"):
-    return {"id": key, "status": status, "url": safe_url(url), "evidence": evidence,
+    public_url = safe_url(url)
+    return {"id": key, "identity": diagnostic_identity(key, public_url),
+            "status": status, "url": public_url, "evidence": evidence,
             "fix": fix, "priority": priority}
 
 
@@ -171,6 +174,8 @@ def website_diagnostics(url, html, robots, sitemap, fetch_page, *, max_pages, cr
         body, reason, final = fetch_page(candidate, scanner_allows)
         if body is None:
             result.append(diagnostic("page_acquisition", "unknown", candidate, reason))
+            continue
+        if safe_url(final) in pages:
             continue
         findings, new_links = inspect_page(body, final)
         result.extend(findings)
