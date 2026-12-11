@@ -1,6 +1,6 @@
-# First real-world validation study
+# Real-world validation protocol
 
-**Status: Not yet performed.** This protocol is a guide for collecting real evidence, not a benchmark result.
+See the [v0.2.0 five-site validation](release-notes-v0.2.0.md#release-validation) for the release evidence. Use this protocol to plan future reviews.
 
 ## Minimum sample
 
@@ -36,4 +36,4 @@ Publish an aggregate only after documenting the number of sites and checks, samp
 
 ## Release decision
 
-A maintainer should review all mismatches before the first release. Critical false passes should be corrected or prominently disclosed. Keep the v0.1.0 release on hold if evidence cannot be independently reviewed.
+A maintainer should review all mismatches before each release. Critical false passes should be corrected or prominently disclosed. Document any evidence that could not be independently reviewed.

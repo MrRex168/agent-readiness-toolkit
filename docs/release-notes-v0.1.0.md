@@ -1,21 +1,8 @@
 # Agent Readiness Toolkit v0.1.0
 
-**Draft release notes. Do not publish until release gates are satisfied.**
+[Published v0.1.0 release](https://github.com/MrRex168/agent-readiness-toolkit/releases/tag/v0.1.0). For the current install instructions, see the [README](../README.md#quick-start).
 
 Agent Readiness Toolkit is a read-only Python CLI that checks observable machine-readability signals on websites and API documentation. It reports evidence and suggested fixes instead of claiming to predict AI-agent behavior.
-
-## Try it
-
-```bash
-python -m pip install "git+https://github.com/MrRex168/agent-readiness-toolkit.git"
-agent-readiness scan https://example.com
-```
-
-Or run the synthetic, network-free demo from a repository checkout:
-
-```bash
-agent-readiness snapshot examples/demo-site --output terminal
-```
 
 ## Included
 

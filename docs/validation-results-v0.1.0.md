@@ -30,10 +30,10 @@ All **seven** captured resource files matched the SHA-256 hashes in their manife
 | Mozilla | index.html | `a6a4b137f9d9c5831b3391edc3419774d0aab0554ce90f97e9cb9f6cefbecf6b` |
 | Mozilla | robots.txt | `cf0fd2842659297b0d6fce407bed86bf424ae6666051b881dbd72e871d687fe3` |
 
-## Limits and release implications
+## Limits of the v0.1.0 review
 
 - Fixed-target public-site evidence only; no API profile or agent-task outcome benchmark was performed.
 - Redirects are not followed; a redirected sitemap is unknown. Missing source material does not establish a failure.
 - Review worksheets were generated with blank expectations. This record documents the manual comparison; it does **not** claim that an external reviewer independently completed and signed those worksheets.
 - Live URL fetching lacks connection-level DNS pinning. Do not deploy as an arbitrary-URL hosted scanner.
-- The release checklist's build, packaging, install and CLI smoke gates must be verified separately before tagging `v0.1.0`.
+- See the [v0.2.0 release validation](release-notes-v0.2.0.md#release-validation) for the current release evidence.
