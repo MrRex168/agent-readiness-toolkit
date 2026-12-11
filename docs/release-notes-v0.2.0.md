@@ -15,8 +15,7 @@ public-address HTTPS with hostname verification and bounded redirects.
 
 ## Compatibility and limits
 
-Legacy check IDs, scores, report readers, and the primary CLI commands still
-work. Partial evidence now fails a minimum-score gate. Default live fetching no
+Legacy check IDs, JSON score and delta fields, report readers, and the primary CLI commands remain available. Page comparisons include diagnostic transitions. Human-readable reports lead with findings and reserve score deltas for aligned evidence. HTTP 404 and 410 establish missing optional resources in both live scans and replay. Other HTTP errors remain unknown. Partial evidence now fails a minimum-score gate. Default live fetching no
 longer uses the compatibility HTTPX path for injected clients. Injected clients
 and fetch callbacks remain trusted Python integration boundaries.
 
@@ -44,3 +43,5 @@ authorized set of server-rendered, JS-heavy, SaaS, e-commerce and API sites.
 Record sampled URLs, agent token, collection time, artifact hashes, disagreements
 and coverage. Use the same methodology and scope for paired remediation samples.
 The fixtures and three-site v0.1 record do not establish live v0.2 accuracy.
+
+The [hosted validation guide](github-hosted-validation.md) describes the fixed cohort and artifact review. Review raw captured evidence before opening scanner output, then record disagreements, unknowns and acquisition limitations. Release approval remains pending until that review is complete.

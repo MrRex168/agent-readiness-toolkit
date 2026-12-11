@@ -8,6 +8,8 @@
 - Pinned HTTPS transport, bounded same-origin redirects and optional page discovery.
 - Static content, navigation, forms, crawler policy and OpenAPI contract observations.
 - Offline multi-page evidence and shared Markdown and terminal reporting.
+- Stable page diagnostic identities, diagnostic comparisons, and suppression of unaligned human-readable score deltas.
+- Consistent live and replay interpretation of missing versus unavailable resources, with a release validation evidence workflow.
 
 ### v0.1.0 release candidate
 

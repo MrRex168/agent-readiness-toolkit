@@ -123,7 +123,7 @@ def comparable(before, after):
         return False
 
     def evaluated(report):
-        return {item["id"] for item in report["findings"] if item["status"] != "unknown"}
+        return {item["id"]: item.get("weight") for item in report["findings"] if item["status"] != "unknown"}
 
     return evaluated(before) == evaluated(after)
 
@@ -146,6 +146,9 @@ def render_report(report, output, *, label="Agent Readiness", score_label="Legac
         lines.append("This audit does not establish agent readiness or task success.")
     if coverage is not None:
         lines.append(f"Weighted evidence coverage: {coverage['coverage_percent']}%")
+    counts = report.get("diagnostic_counts")
+    if counts:
+        lines.append(f"Page diagnostics: {counts['fail']} failed, {counts['unknown']} unknown")
     if report.get("scope"):
         lines.append(f"Pages sampled: {len(report['scope'])}")
     lines.extend((emit(score), ""))

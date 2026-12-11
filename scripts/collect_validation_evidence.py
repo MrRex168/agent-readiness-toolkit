@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,11 +15,10 @@ from urllib.parse import urljoin
 import httpx
 
 from agent_readiness.cli import get, guard
-from agent_readiness.transport import Fetcher
+from agent_readiness.transport import Fetcher, USER_AGENT
 from agent_readiness.snapshot import snapshot_audit
 from agent_readiness.review import make_template
 from agent_readiness.report import render_report
-from agent_readiness.transport import USER_AGENT
 
 COHORT = {
     "https://www.python.org": "server-rendered",
@@ -131,6 +131,21 @@ def main() -> None:
         "results": results,
         "note": "Candidate observations only; independent review required. Raw evidence may be copyrighted.",
     }, indent=2) + "\n")
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        for record in results:
+            # Expose collection outcomes in run annotations, even when the
+            # artifact storage endpoint is unavailable to the reviewer.
+            summary = {key: record[key] for key in (
+                "target", "category", "observed_at_utc", "status", "assessment",
+                "legacy_score", "coverage", "scope",
+            ) if key in record}
+            summary["resources"] = {
+                filename: {key: item[key] for key in ("status", "sha256", "response_sha256")
+                           if key in item}
+                for filename, item in record.get("resources", {}).items()
+            }
+            message = json.dumps(summary, separators=(",", ":")).replace("%", "%25")
+            print(f"::notice title=Release validation evidence::{message}")
     print("Collected", sum(r["status"] == "candidate" for r in results), "candidate audit(s)")
     for item in results:
         print(item["target"], item["status"])

@@ -9,7 +9,7 @@ The scanner detects basic structural signals, not comprehensive Schema.org or Op
 ## v0.2 reports
 
 Schema version 2 and methodology version `0.2` retain v0.1 stable IDs, weights,
-and the numeric `score` for compatibility. The score measures observable
+and the numeric `score` for compatibility. HTTP 404 and 410 establish missing optional resources. Other HTTP errors leave checks unknown in both live and offline audits. The score measures observable
 structural signals. The headline assessment separately surfaces observed issues
 and incomplete evidence, including an unavailable API contract or crawl policy.
 
@@ -31,3 +31,5 @@ coverage. The original comparison `delta` is retained. Use
 observed URLs and evaluated check IDs. The synthetic before/after demo changes
 coverage and therefore has no comparable delta even though its legacy score
 increases. v0.1 reports and benchmark references remain readable.
+
+Each page diagnostic has a check ID and a stable `identity` derived from that ID and its normalized, redacted URL. Comparisons expose diagnostic status transitions separately from weighted legacy checks. An assessed issue can coexist with incomplete diagnostic evidence, which is reported separately from coverage of weighted checks.

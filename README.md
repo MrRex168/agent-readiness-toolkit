@@ -90,7 +90,7 @@ agent-readiness compare before.json after.json
 agent-readiness compare before.json after.json --output markdown
 ```
 
-Current reports include `comparable_delta`, which is null when scope or coverage changes. The legacy `delta` remains available. Comparison labels failed-to-passed checks as **fixed**, passed-to-failed checks as **regressed**, and changes involving unknown or missing checks as **changed**. The comparison is offline and requires matching target URLs and profiles. A score delta is not a substitute for reviewing the check-level evidence.
+Comparisons include page diagnostics keyed by check and URL. Terminal and Markdown show a numeric change only for aligned evidence. JSON retains the legacy `delta` for compatibility and exposes `comparable_delta` for aligned reports. Comparison labels failed-to-passed checks as **fixed**, passed-to-failed checks as **regressed**, and changes involving unknown or missing checks as **changed**. The comparison is offline and requires matching target URLs and profiles. A score delta is not a substitute for reviewing the check-level evidence.
 
 ## Audit accuracy
 
@@ -152,7 +152,7 @@ agent-readiness snapshot ./evidence --output json > report.json
 agent-readiness snapshot ./evidence --profile api
 ```
 
-For an API snapshot, include `"api_url":"https://example.com/openapi.json"` in the manifest and supply `openapi.json`. Missing optional files are **unknown** unless the manifest records a confirmed HTTP 4xx/5xx failure in an `http_status` mapping, such as `"http_status":{"sitemap.xml":404}`. Confirmed Recorded snapshot HTTP failures retain the v0.1 **fail** interpretation. In the v0.2 live transport, only HTTP 404 and 410 are treated as verified resource absence. Snapshot files must be at most 1 MB each. The snapshot command is intended for reproducible review of **locally obtained evidence**; it does not download websites or prove that the saved evidence is current.
+For an API snapshot, include `"api_url":"https://example.com/openapi.json"` in the manifest and supply `openapi.json`. Record optional HTTP outcomes in `http_status`, for example `"http_status":{"sitemap.xml":404}`. Both live scans and snapshots treat 404 and 410 as evidence of absence. Other HTTP errors, including 429 and 503, remain **unknown**. Snapshot files must be at most 1 MB each. Saved evidence can be replayed offline and may be stale or incomplete.
 
 ## Verify snapshot evidence integrity
 
@@ -179,7 +179,7 @@ For the API profile, the scanner checks that a JSON document declares an OpenAPI
 
 ## Validate without a local Python environment
 
-Maintainers can manually run the [GitHub-hosted public-site audit](docs/github-hosted-validation.md) to collect candidate reports and blank independent review worksheets. This is an opt-in workflow for three fixed public targets, not a representative accuracy benchmark. Review captured evidence independently before drawing conclusions.
+Maintainers can manually run the [GitHub-hosted public-site audit](docs/github-hosted-validation.md) to collect candidate reports and blank independent review worksheets. This opt-in workflow collects a small fixed cohort spanning website and API contexts. Review captured evidence independently before drawing conclusions.
 
 ## Limited real-world validation
 

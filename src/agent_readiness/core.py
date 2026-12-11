@@ -7,7 +7,7 @@ import httpx
 from bs4 import BeautifulSoup
 from .validators import sitemap_valid, jsonld_types
 from .transport import Fetcher, public_https, safe_url
-from .website import diagnostic, website_diagnostics
+from .website import diagnostic, page_url, website_diagnostics
 from .report import report_metadata
 from .robots import robots_evidence
 from .openapi import contract_diagnostics, openapi_evidence
@@ -58,18 +58,24 @@ def evaluate(url: str, profile: str = "website", api_url: str | None = None, cli
         else:
             value = sitemap_valid(body)
             evidence = "Recognized sitemap XML root" if value else "Invalid sitemap XML"
-        check(key, value, weight, safe_url(target) + ": " + evidence, "Publish a valid " + path)
+        fix = f"Inspect the retrieval result and rerun when {path} is accessible." if value is None else "Publish a valid " + path
+        check(key, value, weight, safe_url(target) + ": " + evidence, fix)
     valid, types = jsonld_types([s.string or s.get_text() for s in soup.find_all("script", attrs={"type":"application/ld+json"})])
     check("jsonld",valid,20,safe_url(url)+": "+str(types),"Add accurate JSON-LD describing the business")
     contract = None
+    contract_missing = False
     if profile == "api":
         if not api_url:
-            links = [urljoin(url,e["href"]) for e in soup.find_all("link",href=True) if "openapi" in e["href"].lower()]
-            api_url = next((x for x in links if urlsplit(x).hostname == urlsplit(url).hostname),None)
+            for link in soup.find_all("link", href=True):
+                href = link["href"]
+                if "openapi" in href.lower() and (candidate := page_url(url, href, url)):
+                    api_url = candidate
+                    break
         if not api_url:
             check("openapi",None,25,"No advertised specification","Provide --api-url to validate an API")
         else:
             body,status = fetch(api_url)
+            contract_missing = body is False
             if body is None:
                 check("openapi",None,25,safe_url(api_url)+": "+status,"Make the document accessible")
             else:
@@ -94,25 +100,28 @@ def evaluate(url: str, profile: str = "website", api_url: str | None = None, cli
         max_pages=max_pages, crawler=crawler,
     )
     if profile == "api":
-        status = "unknown" if contract is None else (
+        status = ("fail" if contract_missing else "unknown") if contract is None else (
             "fail" if not contract["valid_structure"] or contract.get("issue_counts") else "pass"
         )
         diagnostics.append(diagnostic(
             "api_contract", status, api_url or url,
-            "Contract evidence unavailable" if contract is None else (
+            ("The requested contract was not found" if contract_missing else "Contract evidence unavailable") if contract is None else (
                 f"{contract['operations']} operations, {contract.get('issue_counts', {})}. {contract['detail']}"
             ),
-            "" if status == "pass" else "Provide a usable contract with inputs, responses, and authentication declarations.",
+            "" if status == "pass" else (
+                "Check the spec URL and rerun once a public JSON response is available." if status == "unknown"
+                else "Publish the contract at the declared URL and address the listed operation or reference issues."
+            ),
             "high",
         ))
     priorities = {"high": 0, "medium": 1, "low": 2}
     diagnostics.sort(key=lambda item: (item["status"] not in ("fail", "unknown"), priorities[item["priority"]]))
     summary = report_metadata(findings)
-    blocking = [item for item in diagnostics if item["priority"] == "high" and item["status"] == "fail"]
-    unresolved = [item for item in diagnostics if item["status"] == "unknown"]
+    summary["diagnostic_counts"] = {status: sum(item["status"] == status for item in diagnostics)
+                                    for status in ("pass", "fail", "unknown", "info")}
     summary["assessment"] = (
-        "issues_observed" if blocking or any(item["status"] == "fail" for item in diagnostics + findings)
-        else "incomplete" if unresolved or summary["confidence"] == "partial"
+        "issues_observed" if any(item["status"] == "fail" for item in diagnostics + findings)
+        else "incomplete" if summary["diagnostic_counts"]["unknown"] or summary["confidence"] == "partial"
         else "observed_checks_pass"
     )
     if contract is not None:
